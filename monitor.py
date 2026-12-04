@@ -34,29 +34,15 @@ def save_state(keys: set[str]) -> None:
         encoding="utf-8",
     )
 
-
 def check_once(webhook_url: str, notified: set[str]) -> bool:
     res = requests.get(API_URL, params=PARAMS, headers=HEADERS, timeout=15)
     res.raise_for_status()
     events = res.json().get("event", [])
-    if events:
-        test_item = events[0]
-        r = requests.post(
-            webhook_url,
-            json={"content": f"🔔 テスト通知: {test_item.get('event_title', '')} / {test_item.get('shop_name', '')}"},
-            timeout=10,
-        )
-        r.raise_for_status()
-        return True
+    print("Fetched events count:", len(events))
     changed = False
 
     for item in events:
-        if item.get("prefecture_name") != "東京都":
-            continue
-        if item.get("leagueName") != "ジュニア":
-            continue
-        if item.get("event_type") != 2:
-            continue
+        # ▼ テスト用：一時的に「東京都・ジュニア」の条件を外し、空きあり(fullOccupiedFlg==0)を確認
         if item.get("fullOccupiedFlg") != 0:
             continue
         if item.get("discontinuance_flg", 0) != 0 or item.get("cancelFlg", 0) != 0:
@@ -67,13 +53,15 @@ def check_once(webhook_url: str, notified: set[str]) -> bool:
             continue
 
         msg = (
-            f"🚨【東京シティリーグ・ジュニア 空きあり】\n"
+            f"🧪【テスト検知・空きあり】\n"
+            f"地域: {item.get('prefecture_name', '')} / リーグ: {item.get('leagueName', '')}\n"
             f"イベント: {item.get('event_title', '')}\n"
             f"日程: {item.get('event_date', '')}（{item.get('event_date_week', '')}） {item.get('event_started_at', '')}\n"
             f"会場: {item.get('shop_name', '')}\n"
             f"状況: {item.get('entryStatus', '')}"
         )
         r = requests.post(webhook_url, json={"content": msg}, timeout=10)
+        print("Sent webhook status:", r.status_code)
         r.raise_for_status()
         notified.add(key)
         changed = True

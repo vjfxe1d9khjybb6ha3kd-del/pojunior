@@ -39,6 +39,15 @@ def check_once(webhook_url: str, notified: set[str]) -> bool:
     res = requests.get(API_URL, params=PARAMS, headers=HEADERS, timeout=15)
     res.raise_for_status()
     events = res.json().get("event", [])
+    if events:
+        test_item = events[0]
+        r = requests.post(
+            webhook_url,
+            json={"content": f"🔔 テスト通知: {test_item.get('event_title', '')} / {test_item.get('shop_name', '')}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return True
     changed = False
 
     for item in events:
